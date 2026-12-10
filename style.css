@@ -1,0 +1,120 @@
+/**
+ * Atualiza a foto de perfil, o texto alternativo (alt), o ícone do botão
+ * e o atributo de acessibilidade (aria-pressed) de acordo com o tema ativo.
+ *
+ * @param {boolean} modoClaro - Verdadeiro (true) se o tema claro estiver ativo, ou falso (false) para o tema escuro.
+ */
+function atualizarImagemPerfil(modoClaro) {
+  /* document.querySelector("seletor") -> busca na página e retorna o PRIMEIRO elemento HTML
+     que corresponde ao seletor CSS informado (ex: "#perfil img" busca a tag <img> dentro de #perfil) */
+  const imagem = document.querySelector("#perfil img");
+  const botaoTema = document.querySelector("#alternador button");
+  const iconeTema = document.querySelector("#alternador button i");
+
+  // Verifica se o botão foi encontrado na página antes de manipulá-lo
+  if (botaoTema) {
+    /* elemento.setAttribute("nome", "valor") -> cria ou altera o valor de um atributo HTML no elemento.
+       String(modoClaro) -> converte o valor booleano (true/false) para texto ("true"/"false") exigido pelo atributo aria-pressed */
+    botaoTema.setAttribute("aria-pressed", String(modoClaro));
+  }
+
+  // Estrutura condicional (if / else) que verifica qual tema está ativo
+  if (modoClaro) {
+    // setAttribute("src", ...) -> altera o caminho da imagem exibida na tag <img> para a foto do tema claro
+    imagem.setAttribute("src", "./assets/avatar-tema-claro.png");
+
+    // setAttribute("alt", ...) -> atualiza a descrição da imagem para acessibilidade (leitores de tela)
+    imagem.setAttribute(
+      "alt",
+      "Homem sorrindo com óculos escuro na cabeça, de camisa salmão e fundo escuro com degradê lilás"
+    );
+
+    /* elemento.className -> lê ou substitui todas as classes CSS do elemento (atributo class="...").
+       Aqui trocamos o ícone do Bootstrap Icons para o sol ("bi bi-sun") */
+    iconeTema.className = "bi bi-sun";
+  } else {
+    // No modo escuro: altera o atributo "src" de volta para a foto de fundo laranja
+    imagem.setAttribute("src", "./assets/avatar-tema-escuro.png");
+
+    // Atualiza o atributo "alt" correspondente à foto do modo escuro
+    imagem.setAttribute(
+      "alt",
+      "Homem sorrindo com óculos escuro, de camisa salmão e fundo da foto laranja"
+    );
+
+    // Substitui as classes do ícone para exibir a lua com estrelas ("bi bi-moon-stars")
+    iconeTema.className = "bi bi-moon-stars";
+  }
+}
+
+/**
+ * Alterna entre os temas claro e escuro quando o usuário clica no interruptor (#alternador)
+ * e salva a escolha no armazenamento local do navegador (localStorage).
+ */
+function alternarModo() {
+  /* document.documentElement -> retorna diretamente o elemento raiz da página (a tag <html>) */
+  const html = document.documentElement;
+
+  /* elemento.classList -> propriedade que permite manipular as classes CSS de um elemento.
+     classList.toggle("claro") -> funciona como um interruptor: se a classe "claro" não existir no <html>,
+     ele a adiciona e retorna true; se já existir, ele a remove e retorna false */
+  const modoClaro = html.classList.toggle("claro");
+
+  // Chama a função auxiliar passando o resultado (true ou false) para atualizar a foto e o ícone
+  atualizarImagemPerfil(modoClaro);
+
+  /* localStorage.setItem("chave", "valor") -> salva um dado permanentemente no navegador do usuário,
+     mesmo que ele feche a aba ou recarregue a página.
+     Operador ternário (modoClaro ? "claro" : "escuro") -> se modoClaro for true, retorna "claro"; senão, retorna "escuro" */
+  localStorage.setItem("tema", modoClaro ? "claro" : "escuro");
+}
+
+// ==========================================
+// Inicialização ao carregar a página
+// ==========================================
+
+/* document.getElementById("id") -> busca um elemento HTML diretamente pelo seu atributo id="..."
+   (mais rápido e específico quando sabemos o ID exato do elemento, sem precisar usar "#") */
+const elementoAlternador = document.getElementById("alternador");
+if (elementoAlternador) {
+  /* elemento.addEventListener("evento", funcao) -> "escuta" um evento no elemento (neste caso, o clique do mouse "click")
+     e executa a função informada (alternarModo) sempre que o evento ocorrer */
+  elementoAlternador.addEventListener("click", alternarModo);
+}
+
+/* Array.forEach((item) => { ... }) -> percorre cada item da lista (array) de caminhos de imagem.
+   new Image() -> cria um elemento de imagem virtual na memória do navegador e, ao definir .src,
+   faz o navegador baixar as duas fotos antecipadamente (pré-carregamento / preload) */
+["./assets/avatar-tema-escuro.png", "./assets/avatar-tema-claro.png"].forEach(
+  (caminhoImagem) => {
+    const imagemPreCarregada = new Image();
+    imagemPreCarregada.src = caminhoImagem;
+  }
+);
+
+/* localStorage.getItem("chave") -> recupera o valor salvo anteriormente no navegador para a chave "tema"
+   (retorna "claro", "escuro" ou null caso o usuário nunca tenha clicado no botão) */
+const temaSalvo = localStorage.getItem("tema");
+
+/* window.matchMedia("(prefers-color-scheme: light)") -> consulta as configurações do sistema operacional/navegador
+   para verificar se o usuário utiliza o tema claro por padrão. A propriedade .matches retorna true ou false */
+const prefereClaroSistema = window.matchMedia(
+  "(prefers-color-scheme: light)"
+).matches;
+
+/* Operadores lógicos: || (OU), ! (NÃO) e && (E).
+   Ativa o modo claro se o tema salvo for "claro" OU se não houver tema salvo (!temaSalvo) E o sistema preferir claro */
+if (temaSalvo === "claro" || (!temaSalvo && prefereClaroSistema)) {
+  /* classList.add("claro") -> adiciona a classe "claro" diretamente na tag <html> ao abrir a página */
+  document.documentElement.classList.add("claro");
+  atualizarImagemPerfil(true);
+}
+
+// Busca o elemento <span id="ano-atual"> no rodapé
+const elementoAno = document.getElementById("ano-atual");
+if (elementoAno) {
+  /* elemento.textContent -> lê ou altera apenas o conteúdo de texto interno de uma tag HTML.
+     new Date() -> obtém a data e hora atual do sistema.
+     .getFullYear() -> extrai o ano atual com 4 dígitos (ex: 2026) */
+  elementoAno.textContent = new Date().getFullYear();
+}
